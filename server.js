@@ -3,6 +3,8 @@
    Données : un fichier JSON (DATA_DIR/data.json), sauvegardes quotidiennes dans DATA_DIR/backups. */
 var http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), tls = require('tls'), zlib = require('zlib');
 
+/* Codes secrets facultatifs dans DATA_DIR/secrets.env (KEY=valeur), si absents des variables d'environnement */
+(function () { try { var f = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'secrets.env'); String(fs.readFileSync(f, 'utf8')).split(/\r?\n/).forEach(function (l) { var m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(l); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; }); } catch (e) {} })();
 var PORT = +process.env.PORT || 8087;
 var HOST = process.env.HOST || '127.0.0.1';
 var DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
