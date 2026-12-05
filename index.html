@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2F3FB5">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="No-Show">
+<title>No-Show Restaurant</title>
+<style>
+body{margin:0}[hidden]{display:none!important}img{max-width:100%}
+/* Concept : le carnet de réservations du maître d'hôtel. L'heure en grand à gauche, le statut en pastille, une action principale par étape. */
+:root{
+  --bg:#F2F4F8; --surface:#FFFFFF; --ink:#161B2E; --muted:#5B6478; --line:#DCE1EA;
+  --accent:#2F3FB5; --accent-ink:#FFFFFF; --wa:#0F7A40; --wa-ink:#FFFFFF;
+  --c-neutral:#5B6478; --c-blue:#1D5FD1; --c-amber:#9A5200; --c-teal:#0B7A75; --c-green:#1A7F3C; --c-red:#C2261D; --c-slate:#46506A; --c-mute:#7A8194;
+  --display:"Bricolage Grotesque","Inter",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1220; --surface:#191D30; --ink:#ECEFF7; --muted:#9AA3B8; --line:#2B3148;
+  --accent:#93A0FF; --accent-ink:#0F1220; --wa:#46D98A; --wa-ink:#06200F;
+  --c-neutral:#9AA3B8; --c-blue:#7FB0FF; --c-amber:#FFB95C; --c-teal:#56D6CF; --c-green:#6FDD8B; --c-red:#FF8A80; --c-slate:#AEB6CC; --c-mute:#8089A0;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0F1220; --surface:#191D30; --ink:#ECEFF7; --muted:#9AA3B8; --line:#2B3148;
+  --accent:#93A0FF; --accent-ink:#0F1220; --wa:#46D98A; --wa-ink:#06200F;
+  --c-neutral:#9AA3B8; --c-blue:#7FB0FF; --c-amber:#FFB95C; --c-teal:#56D6CF; --c-green:#6FDD8B; --c-red:#FF8A80; --c-slate:#AEB6CC; --c-mute:#8089A0;
+  color-scheme:dark }
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.logo{width:40px;height:40px;border-radius:10px;object-fit:cover;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display);font-weight:700;flex:none}
+.top h1{font-family:var(--display);font-size:1.2rem;margin:0;line-height:1.15;min-width:0;flex:1;overflow-wrap:anywhere}
+.top h1 small{display:block;font-family:var(--body);font-weight:500;font-size:.78rem;color:var(--muted)}
+.role{font-size:.78rem;font-weight:600;padding:6px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+#banner{background:color-mix(in srgb,var(--c-amber) 16%,var(--surface));border-bottom:1px solid var(--line);font-size:.9rem}
+#banner .wrap{padding-block:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#banner b{color:var(--c-amber)}
+#banner select{width:auto;min-height:36px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface)}
+main{padding-block:16px 120px}
+h2{font-family:var(--display);font-size:1.45rem;margin:0;text-wrap:balance}
+h3{font-family:var(--display);font-size:1.05rem;margin:0}
+.muted{color:var(--muted)} .small{font-size:.86rem}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > .grow{flex:1;min-width:0}
+.daynav{display:flex;align-items:center;gap:8px}
+.daynav h2{flex:1;text-align:center;min-width:0}
+.icon-btn{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:1.3rem;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:460px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.tile b{display:block;font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile span{font-size:.78rem;color:var(--muted)}
+.cap{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cap div{font-size:.82rem;color:var(--muted)}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--c-green);border-radius:99px}
+.bar i.over{background:var(--c-red)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal .dow{text-align:center;font-size:.74rem;font-weight:600;color:var(--muted);padding-bottom:2px}
+.cal .day{position:relative;min-height:52px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.cal .day b{font-weight:600;font-size:.95rem}
+.cal .day.today b{color:var(--accent);font-weight:700}
+.cal .day.sel{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.cal .day.past{opacity:.6}
+.cal .day i{font-style:normal;font-size:.72rem;font-weight:700;min-width:20px;padding:1px 5px;border-radius:99px;color:var(--c-green);background:color-mix(in srgb,var(--c-green) 16%,var(--surface))}
+.cal .day i.w{color:var(--c-amber);background:color-mix(in srgb,var(--c-amber) 18%,var(--surface))}
+.sugg{display:flex;flex-direction:column;gap:6px}
+.sugg button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;min-height:44px}
+.daysep{font-family:var(--display);font-weight:700;margin-top:8px}.daysep::first-letter{text-transform:uppercase}
+.card{display:flex;gap:14px;align-items:stretch;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.card .time{font-family:var(--display);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.6ch;line-height:1.2}
+.card .time small{display:block;font-family:var(--body);font-weight:500;font-size:.74rem;color:var(--muted)}
+.card .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.card .name{font-weight:600;font-size:1.05rem;overflow-wrap:anywhere}
+.card .meta{font-size:.86rem;color:var(--muted);overflow-wrap:anywhere}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface));white-space:nowrap;align-self:flex-start}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.s-neutral{--c:var(--c-neutral)}.s-blue{--c:var(--c-blue)}.s-amber{--c:var(--c-amber)}.s-teal{--c:var(--c-teal)}.s-green{--c:var(--c-green)}.s-red{--c:var(--c-red)}.s-slate{--c:var(--c-slate)}.s-mute{--c:var(--c-mute)}
+.flag{font-size:.8rem;font-weight:600;color:var(--c-red)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;padding:10px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{border:1px dashed var(--line);border-radius:var(--r);padding:28px 16px;text-align:center;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 18px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:1rem;text-decoration:none;color:var(--ink);text-align:center;width:100%}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.wa{background:var(--wa);color:var(--wa-ink);border-color:var(--wa)}
+.btn.danger{color:var(--c-red)}
+.btn.sm{min-height:44px;width:auto;padding:8px 14px;font-size:.9rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{position:fixed;inset:auto 0 0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .wrap{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr 1fr;gap:4px;padding-block:8px;align-items:center}
+.tab{min-height:52px;border:0;background:none;border-radius:12px;font-weight:600;font-size:.8rem;color:var(--muted)}
+.tab[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.tab.add{background:var(--accent);color:var(--accent-ink);font-size:.86rem;line-height:1.15;min-height:56px}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(10,12,24,.5);display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--bg);width:100%;max-width:760px;max-height:94%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.panel-head{display:flex;align-items:flex-start;gap:10px}
+.panel-head h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.95rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere;user-select:all}
+.money{display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.money div{display:flex;justify-content:space-between;gap:12px}
+.money div b{font-family:var(--display);font-size:1.1rem;white-space:nowrap}
+.money div.rest{border-top:1px solid var(--line);padding-top:8px}
+label.f{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:.9rem;min-width:0}
+label.f span.opt{font-weight:400;color:var(--muted)}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=time],input[type=number],input[type=url],input[type=password],select,textarea{width:100%;min-height:50px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:400;font-size:1rem}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+textarea.msg{min-height:300px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+@media (max-width:420px){.grid3{grid-template-columns:1fr 1fr}.grid3 > :first-child{grid-column:1/-1}}
+details.more{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:0 14px}
+details.more summary{padding:14px 0;font-weight:600;cursor:pointer}
+details.more .stack{padding-bottom:14px}
+.note{border-left:4px solid var(--c-blue);background:color-mix(in srgb,var(--c-blue) 9%,var(--surface));padding:12px 14px;border-radius:0 12px 12px 0;font-size:.92rem}
+.note.warn{border-color:var(--c-amber);background:color-mix(in srgb,var(--c-amber) 11%,var(--surface))}
+.note ul{margin:6px 0 0;padding-left:18px} .note li{margin:4px 0}
+.err{color:var(--c-red);font-weight:600}
+.choice{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--surface);border:2px solid var(--line);border-radius:var(--r);padding:14px}
+.choice[aria-pressed="true"]{border-color:var(--accent)}
+.choice b{display:block}
+.choice span{font-size:.88rem;color:var(--muted)}
+.qr{max-width:220px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:8px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.log time{color:var(--muted);font-variant-numeric:tabular-nums}
+.menu{display:flex;flex-direction:column;gap:10px}
+.menu button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%;min-height:64px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.menu button b{display:block}.menu button span{font-size:.86rem;color:var(--muted)}
+.menu button i{font-style:normal;color:var(--muted);font-size:1.3rem}
+.hbar{display:grid;grid-template-columns:9.5rem 1fr 2.5rem;gap:10px;align-items:center;font-size:.88rem}
+.hbar .bar{height:10px;margin:0}.hbar .bar i{background:var(--c)}
+.hbar b{text-align:right;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;font-size:.92rem;max-width:calc(100% - 32px);text-align:center}
+@media (prefers-reduced-motion:no-preference){.panel{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+<div id="banner" hidden><div class="wrap"></div></div>
+<header class="top"><div class="wrap">
+  <div class="logo" id="logo">N</div>
+  <h1 id="resto">No-Show Restaurant<small>Réservations téléphone, acomptes et WhatsApp</small></h1>
+  <span class="role" id="role"></span>
+</div></header>
+<main class="wrap"><div class="stack" id="view"><div class="empty">Chargement des réservations…</div></div></main>
+<nav class="tabs" id="tabs" hidden><div class="wrap">
+  <button class="tab" data-tab="agenda">Agenda</button>
+  <button class="tab" data-tab="clients">Clients</button>
+  <button class="tab add" data-act="new">+ Nouvelle réservation</button>
+  <button class="tab" data-tab="suivi">Suivi</button>
+  <button class="tab" data-tab="plus">Plus</button>
+</div></nav>
+<div id="sheet" hidden></div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const dLong=s=>pd(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const dShort=s=>pd(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const hFr=t=>{const[a,b]=(t||'').split(':');return a?(+a)+' h'+(b&&b!=='00'?' '+b:''):''};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const eur=n=>(Math.round(n*100)%100?n.toFixed(2).replace('.',','):String(Math.round(n)))+' €';
+const pers=n=>n+(n>1?' personnes':' personne');
+const stamp=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const JOURS=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+
+const ST={creee:['Créée','s-neutral'],demande:['Acompte demandé','s-blue'],attente:['Acompte en attente','s-amber'],recu:['Acompte reçu','s-teal'],confirmee:['Confirmée','s-green'],annulee:['Annulée','s-mute'],noshow:['No-show','s-red'],terminee:['Terminée','s-slate']};
+const ROLES={patron:'Patron / gérant',maitre:'Maître d’hôtel',serveur:'Serveur / accueil',lecture:'Lecture seule'};
+const MSG={acompte:'Demande d’acompte',rappel_acompte:'Rappel d’acompte',confirmation:'Confirmation',rappel_resa:'Rappel de réservation',modification:'Modification',annulation:'Annulation'};
+const ACT={creation:'a créé la réservation',modification:'a modifié la réservation',demande:'a préparé la demande d’acompte',message:'a marqué un message comme envoyé',recu:'a marqué l’acompte comme reçu',nonrecu:'a annulé la réception de l’acompte',confirmee:'a confirmé la réservation',annulee:'a annulé la réservation',retablie:'a rétabli la réservation',noshow:'a marqué no-show',terminee:'a marqué la réservation terminée'};
+
+/* ---------- état ---------- */
+const L={config:new Map(),reservations:new Map(),suivi:new Map(),qr:new Map()};
+const S={users:{},auth:'login',mode:'loading',ready:false,role:'serveur',me:{id:'moi',name:''},names:{},tab:'agenda',month:'',calPath:'',day:today(),filter:'attente',q:'',sheet:null};
+
+const cfg=()=>L.config.get('restaurant')||null;
+const pay=()=>L.config.get('paiement')||{};
+const can={gerer:()=>S.role==='patron',encaisser:()=>S.role==='patron'||S.role==='maitre',modifier:()=>S.role==='patron'||S.role==='maitre'};
+
+/* ---------- écriture (base partagée ou démonstration) ---------- */
+function merge(a,b){for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')merge(a[k],b[k]);else a[k]=b[k]}return a}
+async function api(p,body){const r=await fetch(p,body?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'noshow'},body:JSON.stringify(body)}:{credentials:'same-origin',headers:{'X-Requested-With':'noshow'}});let j={};try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error(j.error||'Erreur');e.code=r.status===401?'auth':j.needVerify?'verify':'x';e.msg=j.error||'';e.email=j.email||'';throw e}return j}
+function apply(c){if(!L[c.col])return;if(c.data==null)L[c.col].delete(c.id);else L[c.col].set(c.id,c.data)}
+async function wSet(col,id,data){apply(await api('/api/w',{op:'set',col,id,data}));changed()}
+async function wUpd(col,id,data){apply(await api('/api/w',{op:'upd',col,id,data}));changed()}
+async function wDel(col,id){apply(await api('/api/w',{op:'del',col,id}));changed()}
+const wPut=wUpd;
+async function getQr(id){try{return(await api('/api/qr?id='+encodeURIComponent(id))).img||''}catch(e){return''}}
+async function act(fn,ok){try{await fn();if(ok)toast(ok);return true}catch(e){console.error(e);if(e.code==='auth'){toast('Session expirée : reconnectez-vous.');boot();return false}toast(e.msg||'Enregistrement impossible. Vérifiez la connexion et réessayez.');return false}}
+const jr=(a,d)=>({['j'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{t:Date.now(),par:S.me.id||'inconnu',a,d:d||''}});
+
+/* ---------- logique métier ---------- */
+const resas=()=>[...L.reservations.entries()].map(([id,r])=>({...r,id}));
+const getR=id=>L.reservations.has(id)?{...L.reservations.get(id),id}:null;
+const suivi=id=>L.suivi.get(id)||{};
+function eff(r){const s=suivi(r.id);if(['annulee','noshow','terminee'].includes(r.statut))return r.statut;if(s.confirmee)return'confirmee';if((s.acompteRecu||0)>0)return'recu';return ST[r.statut]?r.statut:'creee'}
+const svc=t=>(t||'')<'16:00'?'midi':'soir';
+const actif=r=>!['annulee','noshow'].includes(eff(r));
+const couverts=(date,service,sauf)=>resas().filter(r=>r.date===date&&svc(r.heure)===service&&actif(r)&&r.id!==sauf).reduce((a,r)=>a+(+r.personnes||0),0);
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+function clients(){const m=new Map();resas().sort(byTime).forEach(r=>{const k=waNumber(r.tel);if(!k)return;const c=m.get(k)||{key:k,n:0,ns:0,email:''};c.nom=r.nom;c.tel=r.tel;if(r.email)c.email=r.email;c.n++;if(eff(r)==='noshow')c.ns++;m.set(k,c)});return[...m.values()].sort((a,b)=>a.nom.localeCompare(b.nom,'fr'))}
+const mailCfg=()=>L.config.get('mail')||{};
+const mailSend=()=>mailCfg();
+const byTime=(a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure);
+function prenom(n){const p=(n||'').trim().split(/\s+/);return /^(m\.?|mme\.?|mr\.?|mlle\.?|monsieur|madame|dr\.?)$/i.test(p[0]||'')?(n||'').trim():(p[0]||'')}
+function waNumber(tel){let t=String(tel||'').trim();const plus=t.startsWith('+');t=t.replace(/\D/g,'');if(plus)return t;if(t.startsWith('00'))return t.slice(2);if(t.startsWith('0'))return String((cfg()||{}).indicatif||'32').replace(/\D/g,'')+t.slice(1);return t}
+let payCanal='wa';
+const fmtRef=x=>x&&x.length===12?'+++'+x.slice(0,3)+'/'+x.slice(3,7)+'/'+x.slice(7)+'+++':(x||'');
+const ibanClean=x=>String(x||'').replace(/\s+/g,'').toUpperCase();
+const ibanFmt=x=>ibanClean(x).replace(/(.{4})/g,'$1 ').trim();
+function ibanOk(x){const i=ibanClean(x);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(i))return false;const t=(i.slice(4)+i.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);let m=0;for(const ch of t)m=(m*10+(+ch))%97;return m===1}
+function payLine(r){const p=r.paiement||{},P=pay();
+  if(p.mode==='virement'&&P.iban)return'Bénéficiaire : '+(P.benef||(cfg()||{}).nom||'')+'\nIBAN : '+ibanFmt(P.iban)+'\nMontant : '+eur(r.acompte||0)+'\nCommunication : '+fmtRef(r.ref)+'\n\nMerci d’indiquer exactement cette communication : elle nous permet de reconnaître votre paiement.'+(r.tok?'\n\nOu plus rapide, QR code et infos à copier ici : '+location.origin+'/p/'+r.tok:'');
+  if(p.mode==='specifique'){if(p.lien)return p.lien;if(p.qr)return(payCanal==='mail'?'(QR code de paiement ci-dessous)':'(QR code de paiement dans le message suivant)')}
+  if(p.mode==='fixe'){const l=[];if(P.lienFixe)l.push(P.lienFixe);else if(L.config.get('qrfixe'))l.push((payCanal==='mail'?'(QR code de paiement ci-dessous)':'(QR code de paiement dans le message suivant)'));if(P.wero)l.push('Ou par Wero au '+P.wero);l.push('Montant à indiquer : '+eur(r.acompte||0));return l.join('\n')}
+  return'[Lien Wero ou Bancontact]'}
+function msgText(r,type){const c=cfg()||{},s=suivi(r.id),A=r.acompte||0;
+  const quand='le '+dLong(r.date)+' à '+hFr(r.heure)+' pour '+pers(r.personnes);
+  const hello='Bonjour '+prenom(r.nom)+' 👋\n\n';
+  const deduit=c.deduit!==false?'Cet acompte sera déduit de votre addition.':'';
+  let annul='';if(c.annulJours!==''&&c.annulJours!=null){const lim=addDays(r.date,-num(c.annulJours));if(lim>=today())annul='Annulation gratuite jusqu’au '+dLong(lim)+'.'}
+  if(c.politique)annul+=(annul?'\n':'')+c.politique;
+  const P=[];
+  if(type==='acompte'){P.push('Votre réservation chez '+c.nom+' est prévue '+quand+'.');
+    if(A>0){P.push('Pour confirmer votre table, merci de régler l’acompte de '+eur(A)+' ('+eur(r.acompteParPers||0)+' par personne)'+((r.paiement||{}).mode==='virement'?' par virement':'')+' :');P.push(payLine(r));if(deduit)P.push(deduit)}
+    if(annul)P.push(annul)}
+  else if(type==='rappel_acompte'){P.push('Petit rappel : votre réservation chez '+c.nom+' est prévue '+quand+'.');P.push('L’acompte de '+eur(A)+' est toujours en attente.');P.push(payLine(r));P.push('Merci de confirmer votre présence.')}
+  else if(type==='confirmation'){P.push((s.acompteRecu>0?'Nous avons bien reçu votre acompte de '+eur(s.acompteRecu)+'. ':'')+'Votre table chez '+c.nom+' est confirmée '+quand+'.');if(s.acompteRecu>0&&deduit)P.push(deduit);if(annul)P.push(annul);P.push('À bientôt !')}
+  else if(type==='rappel_resa'){P.push('Nous vous attendons chez '+c.nom+' '+quand+'.');if(s.acompteRecu>0)P.push('Votre acompte de '+eur(s.acompteRecu)+' sera déduit de votre addition.');P.push('Un empêchement ? Merci de nous prévenir'+(c.tel?' au '+c.tel:'')+'.');P.push('À bientôt !')}
+  else if(type==='modification'){P.push('Votre réservation chez '+c.nom+' a été modifiée.');P.push('Nouvelle réservation : '+quand+'.');if(A>0&&!(s.acompteRecu>=A))P.push('L’acompte est de '+eur(A)+(s.acompteRecu>0?', dont '+eur(s.acompteRecu)+' déjà reçus.':'.'));P.push('Merci de nous confirmer que cela vous convient.')}
+  else if(type==='annulation'){P.push('Votre réservation chez '+c.nom+' prévue '+quand+' est annulée.');if(s.acompteRecu>0)P.push('Nous revenons vers vous au sujet de votre acompte de '+eur(s.acompteRecu)+'.');P.push('Au plaisir de vous accueillir une prochaine fois.')}
+  return hello+P.filter(Boolean).join('\n\n')}
+
+/* ---------- affichage général ---------- */
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+function changed(){renderChrome();renderList();if(S.sheet&&S.sheet.name==='detail')renderSheet(true)}
+function renderChrome(){const c=cfg();
+  const lg=$('#logo');if(c&&c.logo){lg.outerHTML='<img class="logo" id="logo" alt="" src="'+h(c.logo)+'">'}else if(lg.tagName==='IMG'){lg.outerHTML='<div class="logo" id="logo"></div>'}
+  if(!(c&&c.logo))$('#logo').textContent=((c&&c.nom)||'N').trim().charAt(0).toUpperCase();
+  $('#resto').innerHTML=h((c&&c.nom)||'No-Show Restaurant')+'<small>'+(c?'Réservations, acomptes et WhatsApp':'Réservations téléphone, acomptes et WhatsApp')+'</small>';
+  $('#role').textContent=S.mode==='live'?ROLES[S.role]:'';$('#role').hidden=S.mode!=='live';
+  $('#tabs').hidden=!(c&&S.mode==='live');
+  document.querySelectorAll('.tab[data-tab]').forEach(b=>b.toggleAttribute('aria-current',false)||(b.dataset.tab===S.tab&&b.setAttribute('aria-current','page')));
+  const b=$('#banner');if(S.slow){b.hidden=false;$('.wrap',b).textContent='Connexion au serveur interrompue. Reconnexion en cours…'}else b.hidden=true}
+function card(r,withDate){const e=eff(r),s=suivi(r.id),A=r.acompte||0;
+  const dep=A>0?(s.acompteRecu>0?'Acompte reçu '+eur(s.acompteRecu):'Acompte '+eur(A)+' à recevoir'):'Sans acompte';
+  return'<button class="card" data-act="open" data-id="'+h(r.id)+'"><div class="time">'+h(hFr(r.heure))+(withDate?'<small>'+h(dShort(r.date))+'</small>':'')+'</div><div class="info"><div class="name">'+h(r.nom)+'</div><div class="meta">'+h(pers(r.personnes))+(r.table?' · table '+h(r.table):'')+' · '+h(dep)+'</div>'+(r.allergies?'<div class="flag">Allergies : '+h(r.allergies)+'</div>':'')+(r.occasion?'<div class="meta">'+h(r.occasion)+'</div>':'')+'<span class="pill '+ST[e][1]+'">'+ST[e][0]+'</span></div></button>'}
+function renderView(){const v=$('#view'),c=cfg();
+  if(S.mode==='loading'){v.innerHTML='<div class="empty">Chargement des réservations…</div>';return}
+  if(S.rtok){v.innerHTML=resetHtml();return}
+  if(S.mode==='auth'){v.innerHTML=authHtml();return}
+  if(S.mode==='verify'){v.innerHTML='<div class="box"><h2>Confirmez votre adresse e-mail</h2><p style="margin:0">Nous avons envoyé un lien à <b>'+h(S.vmail)+'</b>. Ouvrez l’e-mail et touchez « Confirmer mon adresse ».</p><p class="small muted" style="margin:0">Rien reçu ? Regardez dans les indésirables (spam).</p><button class="btn primary" data-act="reboot">J’ai confirmé, continuer</button><button class="btn" data-act="resend">Renvoyer l’e-mail</button><button class="btn" data-act="logout">Se déconnecter</button></div>';return}
+  if(S.role==='lecture'){v.innerHTML='<div class="empty"><h3>Accès réservé à l’équipe</h3><p>Demandez au patron du restaurant de vous ajouter comme membre de l’équipe.</p></div>';return}
+  if(!c){v.innerHTML=can.gerer()?'<div class="box"><h2>Créez le compte de votre restaurant</h2><p class="muted">Deux minutes : le nom du restaurant, le montant de l’acompte et votre politique d’annulation. Vous pourrez tout modifier ensuite.</p><button class="btn primary" data-act="sheet" data-name="reglages">Configurer mon restaurant</button></div>':'<div class="empty"><h3>Restaurant pas encore configuré</h3><p>Le patron doit d’abord créer le compte du restaurant. Cette page se mettra à jour toute seule.</p></div>';return}
+  if(S.tab==='agenda')v.innerHTML='<div class="daynav"><button class="icon-btn" data-act="month" data-d="-1" aria-label="Mois précédent">‹</button><h2 id="daytitle"></h2><button class="icon-btn" data-act="month" data-d="1" aria-label="Mois suivant">›</button></div><div class="stack" id="list"></div>';
+  else if(S.tab==='clients')v.innerHTML='<h2>Clients</h2><input type="text" id="q" placeholder="Chercher un nom, un numéro, un e-mail" aria-label="Chercher" value="'+h(S.q)+'"><div class="stack" id="list"></div>';
+  else if(S.tab==='suivi')v.innerHTML='<h2>Suivi</h2><div class="chips" id="chips"></div><input type="text" id="q" placeholder="Nom, téléphone ou communication du virement" aria-label="Chercher" value="'+h(S.q)+'"><div class="stack" id="list"></div>';
+  else v.innerHTML='<h2>Plus</h2><div class="menu" id="list"></div>';
+  renderList()}
+function renderList(){const el=$('#list');if(!el||!cfg())return;const c=cfg(),t=today(),all=resas();
+  if(S.tab==='agenda'){const d=S.day,m=S.month||(S.month=d.slice(0,7)),rs=all.filter(r=>r.date===d).sort(byTime),live=rs.filter(actif);
+    $('#daytitle').textContent=cap(pd(m+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}));
+    const f0=pd(m+'-01'),off=(f0.getDay()+6)%7,nd=new Date(f0.getFullYear(),f0.getMonth()+1,0).getDate(),cnt={},wait={};
+    all.forEach(r=>{if(r.date.slice(0,7)===m&&actif(r)){cnt[r.date]=(cnt[r.date]||0)+1;if(['creee','demande','attente'].includes(eff(r))&&r.acompte>0)wait[r.date]=1}});
+    let x='<div class="cal">'+['L','M','M','J','V','S','D'].map(j=>'<span class="dow">'+j+'</span>').join('')+(off?'<span style="grid-column:span '+off+'"></span>':'');
+    for(let i=1;i<=nd;i++){const ds=m+'-'+pad(i);x+='<button class="day'+(ds===d?' sel':'')+(ds===t?' today':'')+(ds<t?' past':'')+'" data-act="pick" data-d="'+ds+'" aria-label="'+h(dLong(ds))+(cnt[ds]?', '+cnt[ds]+' réservations':'')+'"><b>'+i+'</b>'+(cnt[ds]?'<i class="'+(wait[ds]?'w':'')+'">'+cnt[ds]+'</i>':'')+'</button>'}
+    x+='</div><div class="row"><h3 class="grow">'+h(cap(dLong(d)))+(d===t?' · aujourd’hui':'')+'</h3><span class="muted small">'+live.length+' rés. · '+live.reduce((a,r)=>a+(+r.personnes||0),0)+' couverts</span></div>';
+    x+=rs.length?rs.map(r=>card(r)).join(''):'<div class="empty">Aucune réservation ce jour-là.<br>Un client appelle ? Touchez « + Nouvelle réservation ».</div>';
+    if(d!==t)x+='<button class="btn sm" data-act="pick" data-d="'+t+'" style="align-self:center">Revenir à aujourd’hui</button>';
+    x+='<p class="small muted" style="margin:0;text-align:center">Chiffre vert : réservations du jour. Orange : au moins un acompte en attente.</p>';
+    el.innerHTML=x}
+  else if(S.tab==='clients'){const q=S.q.trim().toLowerCase(),qd=q.replace(/\D/g,''),cs=clients().filter(c=>!q||c.nom.toLowerCase().includes(q)||c.email.toLowerCase().includes(q)||(qd&&c.key.includes(qd)));
+    el.innerHTML=cs.slice(0,300).map(c=>'<button class="card" data-act="client" data-k="'+h(c.key)+'"><div class="info"><div class="name">'+h(c.nom)+'</div><div class="meta">'+h(c.tel)+(c.email?' · '+h(c.email):'')+'</div><div class="meta">'+c.n+' réservation'+(c.n>1?'s':'')+(c.ns?' · <span class="flag">'+c.ns+' no-show'+(c.ns>1?'s':'')+'</span>':'')+'</div></div></button>').join('')||'<div class="empty">'+(q?'Aucun client trouvé.':'Vos clients apparaîtront ici dès la première réservation.')+'</div>'}
+  else if(S.tab==='suivi'){const F={attente:['En attente d’acompte',r=>['creee','demande','attente'].includes(eff(r))&&r.acompte>0&&r.date>=t],confirmee:['Confirmées',r=>eff(r)==='confirmee'],recu:['Acompte reçu',r=>eff(r)==='recu'],annulee:['Annulées',r=>eff(r)==='annulee'],noshow:['No-shows',r=>eff(r)==='noshow'],terminee:['Terminées',r=>eff(r)==='terminee'],toutes:['Toutes',()=>true]};
+    $('#chips').innerHTML=Object.entries(F).map(([k,[lab,fn]])=>'<button class="chip" data-act="filter" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+lab+' ('+all.filter(fn).length+')</button>').join('');
+    const q=S.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+    let rs=all.filter(F[S.filter][1]).filter(r=>!q||(r.nom||'').toLowerCase().includes(q)||(qd&&String(r.tel||'').replace(/\D/g,'').includes(qd))||(qd.length>=4&&(r.ref||'').includes(qd)));
+    rs.sort(byTime);if(['annulee','noshow','terminee','toutes'].includes(S.filter))rs.reverse();
+    el.innerHTML=rs.slice(0,200).map(r=>card(r,true)).join('')||'<div class="empty">Rien dans cette liste.</div>'}
+  else{const it=[];if(can.gerer())it.push(['reglages','Réglages','Nom du restaurant, acompte, IBAN pour les virements'],['gmail','Gmail et Google Agenda',mailCfg().ok?'Relié à '+mailCfg().user:'Envoyer les e-mails aux clients, voir les réservations dans Google Agenda']);
+    it.push(['aide','Comment fonctionne le paiement','Virement, communication unique, QR code'],['equipe','Équipe et droits','Patron, maître d’hôtel, serveur']);if(can.gerer())it.push(['stats','Statistiques','No-shows, acomptes, couverts']);
+    if(!STANDALONE)it.push(['installer','Installer l’application','Une icône sur votre téléphone, sans passer par un magasin d’applications']);
+    let adm=false;try{adm=localStorage.getItem('nsAdmin')==='1'}catch(e){}if(S.me&&(S.me.admin||adm))it.push(['admin','Espace exploitant','Ouvrir le back-office (/admin)']);
+    it.push(['compte','Mon compte','Mot de passe, déconnexion, suppression'],['rgpd','Données et RGPD','Ce qui est conservé, suppression'],['logout','Se déconnecter','Quitter ce compte sur cet appareil']);
+    el.innerHTML=it.map(([n,a,b])=>'<button data-act="sheet" data-name="'+n+'"><div><b>'+a+'</b><span>'+b+'</span></div><i>›</i></button>').join('')}}
+
+/* ---------- panneaux ---------- */
+function openSheet(name,arg){S.sheet={name,arg:arg||{}};renderSheet()}
+function closeSheet(){S.sheet=null;$('#sheet').hidden=true;$('#sheet').innerHTML=''}
+const head=(t,back)=>'<div class="panel-head">'+(back?'<button class="btn sm" data-act="open" data-id="'+h(back)+'">‹ Retour</button>':'')+'<h2>'+t+'</h2><button class="btn sm" data-act="close">Fermer</button></div>';
+const F=(id,lab,val,o={})=>'<label class="f">'+lab+(o.opt?' <span class="opt">(facultatif)</span>':'')+(o.area?'<textarea id="'+id+'" '+(o.attr||'')+'>'+h(val)+'</textarea>':'<input id="'+id+'" type="'+(o.type||'text')+'" value="'+h(val)+'" '+(o.attr||'')+'>')+(o.help?'<span class="opt small">'+o.help+'</span>':'')+'</label>';
+const val=id=>{const e=document.getElementById(id);return e?e.value:''};
+function renderSheet(keep){const sh=$('#sheet'),s=S.sheet;if(!s)return;const old=$('.panel',sh),sc=keep&&old?old.scrollTop:0;
+  const fn=SHEETS[s.name];const html=fn(s.arg);if(html==null){closeSheet();return}
+  sh.innerHTML='<div class="panel" role="dialog" aria-modal="true">'+html+'</div>';sh.hidden=false;$('.panel',sh).scrollTop=sc;
+  if(keep){const p=$('.panel',sh);p.style.animation='none'}
+  if(AFTER[s.name])AFTER[s.name](s.arg)}
+const SHEETS={},AFTER={};
+SHEETS.admin=()=>head('Exploitant')+'<p class="muted" style="margin:0">Vue d’ensemble des restaurants inscrits. Les données de leurs clients ne sont pas affichées.</p><div class="stack" id="adm">Chargement…</div>';
+AFTER.admin=async()=>{try{const j=await api('/api/admin'),d=x=>x?new Date(x).toLocaleDateString('fr-FR'):'—';$('#adm').innerHTML='<div class="tiles"><div class="tile"><b>'+j.restaurants.length+'</b><span>restaurants</span></div><div class="tile"><b>'+j.comptes+'</b><span>comptes</span></div></div>'+(j.restaurants.map(r=>'<div class="box"><b>'+h(r.nom)+'</b><span class="small muted">Inscrit le '+d(r.cree)+' · '+r.comptes+' compte'+(r.comptes>1?'s':'')+' · '+r.reservations+' réservation'+(r.reservations>1?'s':'')+' · dernière activité '+d(r.derniere)+'</span></div>').join('')||'<div class="empty">Aucun restaurant inscrit.</div>')}catch(e){$('#adm').textContent=e.msg||'Chargement impossible.'}};
+const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;let installEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(S.sheet&&S.sheet.name==='installer')renderSheet(true)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+SHEETS.installer=()=>head('Installer l’application')+'<p class="muted" style="margin:0">L’application s’installe comme une vraie : une icône sur l’écran d’accueil, en plein écran. Rien à télécharger depuis un magasin, aucun fichier à autoriser.</p>'+(installEv?'<button class="btn primary" data-act="install">Installer maintenant</button>':'')+'<div class="box"><h3>Téléphone Android (Chrome)</h3><span>Menu ⋮ en haut à droite, puis « Ajouter à l’écran d’accueil » ou « Installer l’application ».</span></div><div class="box"><h3>iPhone ou iPad (Safari)</h3><span>Bouton Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».</span></div><div class="box"><h3>Ordinateur (Chrome ou Edge)</h3><span>Icône d’installation à droite de la barre d’adresse, ou menu ⋮ puis « Caster, enregistrer et partager » › « Installer la page en tant qu’application ».</span></div>';
+function resetHtml(){return'<div class="box"><h2>Nouveau mot de passe</h2>'+F('r-pw','Nouveau mot de passe','',{type:'password',attr:'autocomplete="new-password"',help:'8 caractères minimum.'})+'<div class="err" id="r-err" hidden></div><button class="btn primary" data-act="do-reset">Enregistrer et me connecter</button><button class="btn" data-act="cancel-reset">Annuler</button></div>'}
+function forgotHtml(){return'<div class="box"><h2>Mot de passe oublié</h2><p class="muted" style="margin:0">Indiquez l’e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>'+F('f-mail2','E-mail','',{type:'email',attr:'autocomplete="username"'})+'<div class="err" id="f2-err" hidden></div><button class="btn primary" data-act="do-forgot">Envoyer le lien</button><button class="btn" data-act="auth-login">Retour à la connexion</button></div>'}
+function d2b(u){const p=u.split(','),b=atob(p[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/png'})}
+function authHtml(){return authHtml0()+'<p style="text-align:center;margin-top:18px"><a href="/admin" class="muted">Espace exploitant</a></p>'}
+function authHtml0(){if(S.auth==='forgot')return forgotHtml();const inf=S.info||{signup:true,forgot:false};if(!inf.signup&&S.auth==='signup')S.auth='login';const s=S.auth==='signup';return'<div class="box"><h2>'+(s?'Créer mon restaurant':'Connexion')+'</h2>'+(s?F('a-resto','Nom du restaurant','')+F('a-name','Votre nom','',{attr:'autocomplete="name"'}):'')+F('a-mail','E-mail','',{type:'email',attr:'autocomplete="username"'})+F('a-pw','Mot de passe','',{type:'password',attr:'autocomplete="'+(s?'new-password':'current-password')+'"',help:s?'8 caractères minimum.':''})+'<div class="err" id="a-err" hidden></div><button class="btn primary" data-act="'+(s?'signup':'login')+'">'+(s?'Créer le restaurant':'Se connecter')+'</button>'+(!s&&inf.forgot?'<button class="btn" data-act="auth-forgot">Mot de passe oublié ?</button>':'')+(inf.signup||s?'<button class="btn" data-act="auth-mode">'+(s?'J’ai déjà un compte':'Créer mon restaurant')+'</button>':'')+'</div><p class="small muted" style="text-align:center">Application réservée aux restaurateurs et à leur équipe.</p>'}
+function genPw(){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(12);crypto.getRandomValues(b);return[...b].map(x=>a[x%a.length]).join('')}
+
+SHEETS.form=a=>{const r=a.id?getR(a.id):null;if(a.id&&!r)return null;const v=r||Object.assign({date:S.tab==='agenda'?S.day:today(),heure:'19:30',personnes:2},a.pre||{});
+  return head(r?'Modifier la réservation':'Nouvelle réservation',r&&r.id)+
+  F('f-nom','Nom du client',v.nom||'',{attr:'autocomplete="off"'})+'<div class="sugg" id="f-sugg"></div>'+
+  F('f-tel','Téléphone',v.tel||'',{type:'tel',attr:'inputmode="tel" autocomplete="off"',help:'Pour WhatsApp. Ex. 0470 12 34 56 ou +33 6 12 34 56 78.'})+
+  F('f-mail','E-mail',v.email||'',{opt:1,type:'email',attr:'autocomplete="off"',help:'Pour lui envoyer le paiement et l’invitation agenda.'})+
+  '<div class="grid3">'+F('f-date','Date',v.date,{type:'date'})+F('f-heure','Heure',v.heure,{type:'time'})+F('f-pers','Personnes',v.personnes,{type:'number',attr:'min="1" max="200" inputmode="numeric"'})+'</div>'+
+  '<div class="box" id="f-calc"></div>'+F('f-notes','Notes',v.notes||'',{opt:1,area:1,attr:'style="min-height:70px" placeholder="Allergies, occasion, table souhaitée…"'})+
+  '<div class="err" id="f-err" hidden></div><button class="btn primary" data-act="save-resa" data-id="'+h(a.id||'')+'">'+(r?'Enregistrer les modifications':'Créer la réservation')+'</button>'};
+AFTER.form=a=>{const r=a.id?getR(a.id):null,c=cfg(),rate=r?(r.acompteParPers??num(c.acompte)):num(c.acompte);
+  const calc=()=>{const n=Math.max(0,parseInt(val('f-pers'))||0);$('#f-calc').innerHTML='<div class="money"><div><span>Acompte demandé ('+eur(rate)+' × '+n+')</span><b>'+eur(n*rate)+'</b></div></div>'};
+  document.getElementById('f-pers').addEventListener('input',calc);calc();
+  if(!a.id){const nom=document.getElementById('f-nom'),sg=$('#f-sugg'),all=clients();
+    nom.addEventListener('input',()=>{const q=nom.value.trim().toLowerCase();sg.innerHTML=q.length<2?'':all.filter(c=>c.nom.toLowerCase().includes(q)).slice(0,3).map(c=>'<button type="button" data-k="'+h(c.key)+'"><b>'+h(c.nom)+'</b> · '+h(c.tel)+(c.ns?' · <span class="flag">'+c.ns+' no-show</span>':'')+'</button>').join('')});
+    sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=all.find(x=>x.key===b.dataset.k);if(!c)return;nom.value=c.nom;document.getElementById('f-tel').value=c.tel;document.getElementById('f-mail').value=c.email||'';sg.innerHTML=''});
+    if(!(a.pre&&a.pre.nom))nom.focus()}};
+SHEETS.client=a=>{const c=clients().find(x=>x.key===a.k);if(!c)return null;const rs=resas().filter(r=>waNumber(r.tel)===c.key).sort(byTime).reverse();
+  return head(h(c.nom))+'<div class="box"><dl class="kv" style="margin:0"><dt>Téléphone</dt><dd>'+h(c.tel)+'</dd>'+(c.email?'<dt>E-mail</dt><dd>'+h(c.email)+'</dd>':'')+'<dt>Réservations</dt><dd>'+c.n+(c.ns?' dont '+c.ns+' no-show'+(c.ns>1?'s':''):'')+'</dd></dl><button class="btn sm" data-act="copy" data-text="'+h(c.tel)+'">Copier le numéro</button></div><button class="btn primary" data-act="new" data-k="'+h(c.key)+'">Nouvelle réservation pour ce client</button><h3>Historique</h3>'+rs.map(r=>card(r,true)).join('')};
+
+SHEETS.detail=a=>{const r=getR(a.id);if(!r)return null;const e=eff(r),s=suivi(r.id),c=cfg(),A=r.acompte||0,rec=s.acompteRecu||0,open=!['annulee','noshow','terminee'].includes(e);
+  const kv=[['Date',dLong(r.date)],['Heure',hFr(r.heure)],['Personnes',r.personnes],['Téléphone',r.tel],['E-mail',r.email],['Table',r.table],['Allergies',r.allergies],['Occasion',r.occasion],['Source',r.source],['Notes',r.notes],['Interne',r.interne]].filter(k=>k[1]).map(k=>'<dt>'+k[0]+'</dt><dd>'+h(k[1])+'</dd>').join('');
+  let tot=num(c.ticket)>0?r.personnes*num(c.ticket):0;
+  let x=head(h(r.nom))+'<span class="pill '+ST[e][1]+'">'+ST[e][0]+'</span><div class="box"><dl class="kv" style="margin:0">'+kv+'</dl><button class="btn sm" data-act="copy" data-text="'+h(r.tel)+'">Copier le numéro</button></div>';
+  if(A>0&&r.ref)x+='<div class="box"><div class="row"><div class="grow"><span class="small muted">Communication du virement</span><br><b style="font-variant-numeric:tabular-nums">'+h(fmtRef(r.ref))+'</b></div><button class="btn sm" data-act="copy" data-text="'+h(fmtRef(r.ref))+'">Copier</button></div></div>';
+  x+='<div class="box money"><div><span>Acompte demandé'+(A>0?' ('+eur(r.acompteParPers||0)+' par pers.)':'')+'</span><b>'+eur(A)+'</b></div><div><span>Acompte reçu</span><b>'+eur(rec)+'</b></div><div class="rest"><span>Reste à régler sur place'+(tot?' (estimation)':'')+'</span><b>'+(c.deduit===false?(tot?eur(tot):'Addition'):tot?eur(Math.max(0,tot-rec)):rec>0?'Addition − '+eur(rec):'Addition')+'</b></div></div>';
+  const B=(act,lab,cls,extra)=>'<button class="btn '+(cls||'')+'" data-act="'+act+'" data-id="'+h(r.id)+'" '+(extra||'')+'>'+lab+'</button>';
+  const M=(type,lab,cls)=>B('msg',lab,cls,'data-type="'+type+'"');
+  x+='<div class="stack">';
+  if(open){
+    if(A>0&&rec<=0){
+      if(e==='creee')x+=B('demander','Demander l’acompte de '+eur(A),'primary');
+      else{x+=M(e==='attente'?'rappel_acompte':'acompte',e==='attente'?'Préparer un rappel d’acompte':'Préparer le message WhatsApp','wa');if((r.paiement||{}).mode!=='virement')x+=B('sheet','Changer le lien ou le QR de paiement','','data-name="demande"')}
+      if(can.encaisser())x+=B('sheet','Marquer l’acompte comme reçu',e==='attente'?'primary':'','data-name="recu"');
+      else x+='<div class="small muted">Seuls le patron et le maître d’hôtel peuvent marquer un acompte comme reçu.</div>'}
+    if(e==='recu'&&can.encaisser())x+=B('confirmer','Confirmer la réservation','primary');
+    if(e!=='confirmee'&&A<=0&&can.encaisser())x+=B('confirmer','Confirmer la réservation (sans acompte)','primary');
+    if(e==='confirmee'){x+=M('rappel_resa','Préparer un rappel de réservation','wa');x+=M('confirmation','Envoyer la confirmation')}
+    if(r.date<=today())x+='<div class="two">'+B('statut','Client venu','','data-s="terminee"')+B('statut','No-show','danger','data-s="noshow"')+'</div>';
+  }
+  if(e==='annulee')x+=M('annulation','Préparer le message d’annulation','wa');
+  x+='</div><details class="more"><summary>Autres actions</summary><div class="stack">';
+  if(open)x+=Object.keys(MSG).map(t=>M(t,'Message : '+MSG[t])).join('');
+  if(can.modifier()){if(open)x+=B('sheet','Modifier la réservation','','data-name="form"');
+    if(rec>0||s.confirmee)x+=B('nonrecu','Annuler la réception de l’acompte / la confirmation');
+    if(open)x+=B('ask','Annuler la réservation','danger','data-q="Annuler la réservation de '+h(r.nom)+' ?" data-ok="Oui, annuler" data-then="annuler"');
+    else x+=B('statut','Rétablir la réservation','','data-s="creee"');
+    x+=B('ask','Supprimer définitivement (RGPD)','danger','data-q="Supprimer la réservation et toutes les données de '+h(r.nom)+' ? C’est définitif." data-ok="Oui, supprimer" data-then="supprimer"')}
+  else x+='<div class="small muted">Modifier, annuler ou supprimer : demandez au maître d’hôtel ou au patron.</div>';
+  x+='</div></details>';
+  const log=[...Object.values(r.journal||{}),...Object.values(s.journal||{})].sort((p,q)=>q.t-p.t);
+  x+='<div class="box"><h3>Historique</h3><ul class="log">'+log.map(l=>'<li><time>'+stamp(l.t)+'</time> · <b data-uid="'+h(l.par)+'">'+h(nameOf(l.par))+'</b> '+(ACT[l.a]||h(l.a))+(l.d?' ('+h(l.d)+')':'')+'</li>').join('')+'</ul></div>';
+  return x};
+AFTER.detail=()=>resolveNames();
+
+SHEETS.demande=a=>{const r=getR(a.id);if(!r)return null;const p=r.paiement||{},P=pay(),hasFixe=!!(P.lienFixe||L.config.get('qrfixe')||P.wero),mode=a.mode||p.mode||'specifique';a.mode=mode;
+  let x=head('Acompte de '+eur(r.acompte||0),r.id)+'<p class="muted" style="margin:0">'+h(r.nom)+' · '+h(dLong(r.date))+' · '+h(pers(r.personnes))+'</p>'+
+  '<button class="choice" data-act="mode" data-m="specifique" aria-pressed="'+(mode==='specifique')+'"><div><b>Demande de paiement spécifique</b><span>Créée dans l’application bancaire pour cette réservation. Le montant de '+eur(r.acompte||0)+' est déjà dedans. Il faut le téléphone du patron ou d’une personne autorisée.</span></div></button>'+
+  '<button class="choice" data-act="mode" data-m="fixe" aria-pressed="'+(mode==='fixe')+'"'+(hasFixe?'':' disabled')+'><div><b>QR ou lien fixe du restaurant</b><span>'+(hasFixe?'Déjà enregistré, réutilisable par toute l’équipe. Il ne contient pas le montant : le client doit saisir '+eur(r.acompte||0)+' lui-même.':'Pas encore enregistré. Le patron peut l’ajouter dans Plus › Réglages.')+'</span></div></button>';
+  if(mode==='specifique')x+='<div class="box">'+F('d-lien','Lien de paiement Wero / Bancontact',p.lien||'',{type:'url',opt:1,attr:'placeholder="Collez le lien ici" inputmode="url"'})+'<label class="f">QR code de la demande <span class="opt">(facultatif)</span><input type="file" id="d-qr" accept="image/*"></label><div id="d-qrprev">'+(p.qr?'<span class="small muted">Un QR est déjà enregistré pour cette réservation.</span>':'')+'</div></div>';
+  x+='<div class="note">Cette application ne crée pas le QR et n’encaisse rien. La demande de paiement se crée dans l’application de la banque ; l’argent arrive directement sur le compte du restaurant.</div><button class="btn primary" data-act="save-demande" data-id="'+h(r.id)+'">Enregistrer et préparer le message</button>';
+  return x};
+
+SHEETS.msg=a=>{const r=getR(a.id);if(!r)return null;const mail=a.canal==='mail';payCanal=mail&&mailSend().ok?'mail':'wa';if(a.text==null)a.text=msgText(r,a.type);const ok=mailSend().ok;
+  let x=head(MSG[a.type],r.id)+'<div class="chips">'+Object.keys(MSG).map(t=>'<button class="chip" data-act="msg" data-id="'+h(r.id)+'" data-type="'+t+'" aria-pressed="'+(t===a.type)+'">'+MSG[t]+'</button>').join('')+'</div>';
+  if(r.email)x+='<div class="two"><button class="chip" data-act="canal" data-c="wa" aria-pressed="'+!mail+'">WhatsApp</button><button class="chip" data-act="canal" data-c="mail" aria-pressed="'+mail+'">E-mail</button></div>';
+  x+='<label class="f">Message pour '+h(r.nom)+' — vous pouvez le modifier<textarea class="msg" id="m-text">'+h(a.text)+'</textarea></label><div id="m-qr"></div>';
+  if(mail){x+=ok?'<div class="err" id="m-err" hidden></div><button class="btn primary" data-act="send-mail" data-id="'+h(r.id)+'" data-type="'+a.type+'">Envoyer l’e-mail à '+h(r.email)+'</button><p class="small muted" style="margin:0">Envoyé depuis '+h(mailSend().user)+'. '+(a.type==='annulation'?'':'Le lien « Ajouter à mon agenda » et le fichier d’invitation sont joints automatiquement.')+'</p>':'<a class="btn primary" id="m-go">Ouvrir dans ma messagerie</a>'+(can.gerer()?'<div class="note"><b>Envoi automatique avec le QR en image ?</b> Reliez une fois le Gmail du restaurant (2 minutes) : l’e-mail partira tout seul de votre adresse, avec le QR dans le mail.<button class="btn" data-act="sheet" data-name="gmail" style="margin-top:8px">Relier mon Gmail</button></div>':'')+'<div class="two"><button class="btn" data-act="copy-msg">Copier le message</button><button class="btn" data-act="sent" data-id="'+h(r.id)+'" data-type="'+a.type+'">Marquer comme envoyé</button></div><p class="small muted" style="margin:0">Votre messagerie (Gmail, Outlook, Mail…) s’ouvre avec l’adresse du client et le message déjà remplis : il vous reste à appuyer sur Envoyer. Le message contient le lien vers le QR code de paiement.</p>'}
+  else x+='<a class="btn wa" id="m-go" target="_blank" rel="noopener">Ouvrir WhatsApp</a><div class="two"><button class="btn" data-act="copy-msg">Copier le message</button><button class="btn primary" data-act="sent" data-id="'+h(r.id)+'" data-type="'+a.type+'">Marquer comme envoyé</button></div><p class="small muted" style="margin:0">Rien n’est envoyé automatiquement : c’est vous qui appuyez sur Envoyer dans WhatsApp. Message pour le numéro '+h(waNumber(r.tel))+'.</p>';
+  return x};
+AFTER.msg=async a=>{const r=getR(a.id),ta=$('#m-text'),go=$('#m-go'),mail=a.canal==='mail';
+  const up=()=>{a.text=ta.value;if(go)go.href=mail?'mailto:'+String(r.email||'').trim().replace(/[^A-Za-z0-9@._+-]/g,'')+'?subject='+encodeURIComponent((a.type==='annulation'?'Annulation de votre réservation':'Votre réservation')+' chez '+((cfg()||{}).nom||''))+'&body='+encodeURIComponent(ta.value):'https://wa.me/'+waNumber(r.tel)+'?text='+encodeURIComponent(ta.value)};
+  ta.addEventListener('input',up);up();
+  const p=r.paiement||{};if(['acompte','rappel_acompte'].includes(a.type)){let img='';if(p.mode==='specifique'&&p.qr)img=await getQr(r.id);else if(p.mode==='fixe')img=(L.config.get('qrfixe')||{}).img||'';
+    if(p.mode==='virement'){if($('#m-qr'))$('#m-qr').innerHTML='<p class="small muted" style="margin:0">Le QR code de paiement est dans le lien du message : le client touche le lien et le voit, avec les infos à copier.</p>';return}
+    if(img&&$('#m-qr'))$('#m-qr').innerHTML='<div class="box"><b>'+(mail?'QR code joint à l’e-mail':'QR code à joindre')+'</b>'+(mail?'':'<span class="small muted">WhatsApp ne permet pas de joindre une image par lien. Appuyez longuement sur le QR pour le copier ou l’enregistrer, puis envoyez-le dans la conversation.</span>')+'<img class="qr" alt="QR code de paiement" src="'+h(img)+'"></div>'}};
+SHEETS.recu=a=>{const r=getR(a.id);if(!r)return null;return head('Acompte reçu ?',r.id)+'<p class="muted" style="margin:0">'+(r.ref&&(r.paiement||{}).mode==='virement'?'Vérifiez sur le compte du restaurant qu’un virement de '+eur(r.acompte||0)+' est arrivé avec la communication <b>'+h(fmtRef(r.ref))+'</b>.':'Vérifiez d’abord dans l’application bancaire que le paiement de '+h(r.nom)+' est bien arrivé.')+'</p>'+F('r-montant','Montant reçu (€)',r.acompte||0,{attr:'inputmode="decimal"'})+'<label class="row"><input type="checkbox" id="r-conf" checked style="width:24px;height:24px"> <span>Confirmer la réservation en même temps</span></label><button class="btn primary" data-act="save-recu" data-id="'+h(r.id)+'">Marquer l’acompte comme reçu</button>'};
+
+SHEETS.ask=a=>head('Confirmer')+'<p style="margin:0;font-size:1.05rem">'+h(a.q)+'</p><div class="two"><button class="btn" data-act="'+(a.back?'sheet':a.id?'open':'close')+'" data-name="'+h(a.back||'')+'" data-id="'+h(a.id||'')+'">Non, revenir</button><button class="btn danger" data-act="then" >'+h(a.ok)+'</button></div>';
+
+SHEETS.reglages=()=>{const c=cfg()||{},P=pay();if(!can.gerer())return head('Réglages')+'<div class="note">Seul le patron peut modifier les réglages.</div>';
+  return head('Réglages')+F('c-nom','Nom du restaurant',c.nom||'')+F('c-tel','Téléphone du restaurant',c.tel||'',{opt:1,type:'tel',help:'Indiqué dans les rappels, en cas d’empêchement.'})+
+  '<div class="grid2">'+F('p-acompte','Acompte par personne (€)',c.acompte??10,{attr:'inputmode="decimal"'})+F('p-jours','Annulation gratuite jusqu’à … jours avant',c.annulJours??2,{attr:'inputmode="numeric"'})+'</div>'+
+  '<div class="box"><h3>Acompte par virement</h3><span class="small muted">Chaque réservation reçoit une communication unique. Le message au client contient votre IBAN, le montant et cette communication : vous retrouvez ainsi chaque paiement sur votre extrait.</span>'+F('p-benef','Nom du titulaire du compte',P.benef||'',{help:'Tel qu’il apparaît à la banque.'})+F('p-iban','IBAN du restaurant',ibanFmt(P.iban||''),{attr:'autocomplete="off" spellcheck="false" placeholder="BE.. .... .... ...."'})+'</div>'+
+  '<div class="err" id="c-err" hidden></div><button class="btn primary" data-act="save-reglages">Enregistrer</button>'};
+SHEETS.gmail=()=>{if(!can.gerer())return head('Gmail et Google Agenda')+'<div class="note">Seul le patron peut relier le Gmail du restaurant.</div>';const m=mailCfg(),url=S.calPath?location.origin+S.calPath:'';
+  return head('Gmail et Google Agenda')+
+  '<div class="box"><h3>1. E-mails aux clients</h3>'+(m.ok?'<span class="pill s-green">Relié à '+h(m.user)+'</span>':'<span class="pill s-amber">Pas encore relié</span>')+'<span class="small muted">Les e-mails partent de l’adresse Gmail du restaurant, avec le QR de paiement dans le mail et l’invitation agenda pour le client. Rien ne part sans que quelqu’un appuie sur Envoyer.</span>'+(S.info&&S.info.google?(m.google?'<button class="btn" data-act="g-off">Déconnecter ce Gmail</button>':'<a class="btn primary" href="/google/start">Connecter mon Gmail</a><span class="small muted">Choisissez le compte Google du restaurant puis touchez « Autoriser ». Si Google affiche « application non vérifiée », touchez « Paramètres avancés » puis « Continuer » (application en test).</span>')+'<details style="margin-top:10px"><summary class="small muted">Autre méthode : code Google de 16 lettres</summary>':'')+
+  F('g-user','Adresse Gmail du restaurant',m.user||'',{type:'email',attr:'autocomplete="off"'})+F('g-pass','Mot de passe d’application',"",{type:'password',attr:'autocomplete="new-password" placeholder="'+(m.ok?'Déjà enregistré — laissez vide pour le garder':'16 lettres fournies par Google')+'"'})+
+  '<div class="note"><b>Où trouver ce mot de passe ?</b><ol style="margin:6px 0 0;padding-left:18px"><li>Connectez-vous au Gmail du restaurant.</li><li>Activez la validation en deux étapes dans le compte Google (Sécurité).</li><li>Ouvrez <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>, créez un mot de passe nommé « No-Show » et copiez les 16 lettres ici.</li></ol>Ce n’est pas le mot de passe normal du compte : il ne sert qu’à envoyer des e-mails et vous pouvez le supprimer chez Google à tout moment.</div>'+
+  '<div class="err" id="g-err" hidden></div><div class="two"><button class="btn primary" data-act="save-gmail">Enregistrer</button><button class="btn" data-act="mail-test"'+(m.ok?'':' disabled')+'>Envoyer un e-mail de test</button></div>'+(S.info&&S.info.google?'</details>'+(m.ok?'<button class="btn" data-act="mail-test">Envoyer un e-mail de test</button>':''):'')+'</div>'+
+  '<div class="box"><h3>2. Réservations dans Google Agenda</h3><span class="small muted">Un agenda en lecture qui affiche toutes les réservations du restaurant.</span><input type="text" id="g-cal" readonly value="'+h(url)+'" aria-label="Lien de l’agenda"><button class="btn" data-act="copy" data-text="'+h(url)+'">Copier le lien</button>'+
+  '<div class="note"><ol style="margin:0;padding-left:18px"><li>Ouvrez Google Agenda sur ordinateur avec le Gmail du restaurant.</li><li>À gauche, « Autres agendas », bouton +, « À partir de l’URL ».</li><li>Collez le lien, puis « Ajouter l’agenda ».</li></ol>Toute personne qui possède ce lien voit les réservations : donnez-le seulement à qui vous voulez. Google actualise ce type d’agenda toutes les quelques heures ; pour l’instant présent, c’est l’onglet Agenda de l’application qui fait foi.</div><button class="btn sm danger" data-act="ask" data-q="Créer un nouveau lien ? L’ancien cessera de fonctionner pour tous ceux qui l’ont." data-ok="Oui, nouveau lien" data-then="cal-reset" data-back="gmail">Changer le lien</button></div>'};
+
+const AIDE='<div class="note"><b>À savoir sur Wero et Bancontact</b><ul><li>Seule la personne qui a accès à l’application bancaire liée au compte du restaurant peut créer un QR ou une demande Wero / Bancontact.</li><li>Un QR fixe se crée une seule fois et se réutilise, mais il ne peut pas contenir un montant différent pour chaque réservation.</li><li>Pour un montant précis, il faut créer une demande de paiement à chaque réservation, avec le téléphone du patron ou d’une personne autorisée.</li><li>Cette application n’est pas un intermédiaire financier : elle n’encaisse rien, ne prend aucune commission et ne demande aucun compte Stripe. L’argent va directement du client à votre compte.</li></ul></div>';
+SHEETS.aide=()=>head('Comment fonctionne le paiement')+'<div class="box"><ol style="margin:0;padding-left:20px"><li>Vous créez la réservation. Elle reçoit une communication unique, par exemple RES-482913.</li><li>« Demander l’acompte » prépare le message : IBAN, montant, communication et lien vers le QR code. Vous l’envoyez par WhatsApp ou par e-mail.</li><li>Le client paie par virement.</li><li>Quand le virement apparaît sur votre compte, touchez « Marquer l’acompte comme reçu ».</li></ol></div><div class="note">L’application ne voit pas votre compte bancaire : c’est vous qui vérifiez l’arrivée du virement.</div>';
+SHEETS.equipe=()=>{let x=head('Équipe et droits');const RO=[['patron','Patron / gérant','Tout : réglages, paiement, Gmail du restaurant, équipe, statistiques.'],['maitre','Maître d’hôtel','Crée, modifie et annule les réservations, envoie les messages, marque les acomptes reçus. Ne touche pas aux réglages.'],['serveur','Serveur / accueil','Crée et consulte les réservations, prépare et envoie les messages. Ne marque pas les acomptes reçus, ne modifie pas les réglages.']];
+  const sel=(id,cur,attr)=>'<select id="'+id+'" '+attr+' style="width:auto">'+RO.map(r=>'<option value="'+r[0]+'"'+(r[0]===cur?' selected':'')+'>'+r[1]+'</option>').join('')+'</select>';
+  if(can.gerer()){x+='<div class="box"><h3>Comptes</h3>'+Object.values(S.users).map(u=>'<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><div class="grow" style="flex-basis:'+(u.id===S.me.id?'0':'100%')+'"><b>'+h(u.name)+'</b><div class="small muted">'+h(u.email)+'</div></div>'+(u.id===S.me.id?'<span class="pill s-green">Vous · patron</span>':sel('ur-'+u.id,u.role,'data-chg="role" data-id="'+h(u.id)+'" aria-label="Rôle"')+'<button class="btn sm" data-act="sheet" data-name="ureset" data-id="'+h(u.id)+'">Mot de passe</button><button class="btn sm danger" data-act="ask" data-id="'+h(u.id)+'" data-q="Retirer le compte de '+h(u.name)+' ?" data-ok="Oui, retirer" data-then="u-del" data-back="equipe">Retirer</button>')+'</div>').join('')+'</div>';
+    x+='<div class="box"><h3>Ajouter une personne</h3>'+F('u-name','Nom','')+F('u-mail','E-mail','',{type:'email',attr:'autocomplete="off"'})+'<label class="f">Rôle'+sel('u-role','serveur','')+'</label>'+F('u-pw','Mot de passe provisoire',genPw(),{attr:'autocomplete="off" spellcheck="false"',help:'Transmettez-le vous-même à la personne. Elle le changera dans Plus › Mon compte.'})+'<div class="err" id="u-err" hidden></div><button class="btn primary" data-act="u-add">Créer le compte</button></div>'}
+  else x+='<div class="box"><span class="pill s-green">Vous : '+ROLES[S.role]+'</span><span class="small muted">Seul le patron ajoute ou retire des comptes.</span></div>';
+  return x+RO.map(r=>'<div class="box"><h3>'+r[1]+'</h3><span>'+r[2]+'</span></div>').join('')};
+SHEETS.ureset=a=>{const u=S.users[a.id];if(!u)return null;return head('Nouveau mot de passe')+'<p class="muted" style="margin:0">Pour '+h(u.name)+'. Ses appareils seront déconnectés.</p>'+F('x-pw','Nouveau mot de passe',genPw(),{attr:'autocomplete="off" spellcheck="false"',help:'Transmettez-le vous-même à la personne.'})+'<div class="two"><button class="btn" data-act="sheet" data-name="equipe">Retour</button><button class="btn primary" data-act="u-reset" data-id="'+h(u.id)+'">Enregistrer</button></div>'};
+SHEETS.compte=()=>head('Mon compte')+'<div class="box"><b>'+h(S.me.name)+'</b><span class="muted">'+h(S.me.email)+'</span><span class="pill s-green">'+ROLES[S.role]+'</span></div><div class="box"><h3>Changer mon mot de passe</h3>'+F('k-old','Mot de passe actuel','',{type:'password',attr:'autocomplete="current-password"'})+F('k-new','Nouveau mot de passe','',{type:'password',attr:'autocomplete="new-password"',help:'8 caractères minimum.'})+'<div class="err" id="k-err" hidden></div><button class="btn primary" data-act="pw">Changer le mot de passe</button></div><button class="btn" data-act="logout">Se déconnecter</button>'+(S.role==='patron'?'<div class="box"><h3>Supprimer mon compte</h3><span class="small muted">Pour le patron, supprimer son compte revient à fermer le restaurant : toutes les données sont effacées.</span><button class="btn danger" data-act="sheet" data-name="fermer">Fermer le restaurant et tout effacer</button></div>':'<div class="box"><h3>Supprimer mon compte</h3><span class="small muted">Votre compte est effacé définitivement. Les réservations du restaurant restent.</span>'+F('dm-pw','Votre mot de passe pour confirmer','',{type:'password',attr:'autocomplete="current-password"'})+'<div class="err" id="dm-err" hidden></div><button class="btn danger" data-act="delete-me">Supprimer mon compte</button></div>');
+SHEETS.fermer=()=>head('Fermer le restaurant')+'<div class="note warn">Toutes les réservations, tous les réglages et tous les comptes de l’équipe seront effacés du serveur. C’est définitif.</div>'+F('z-pw','Votre mot de passe pour confirmer','',{type:'password',attr:'autocomplete="current-password"'})+'<div class="err" id="z-err" hidden></div><div class="two"><button class="btn" data-act="close">Non, revenir</button><button class="btn danger" data-act="fermer">Tout effacer</button></div>';
+
+SHEETS.stats=()=>{const t=today(),from=addDays(t,-30),rs=resas().filter(r=>r.date>=from&&r.date<=t),n=k=>rs.filter(r=>eff(r)===k).length,ns=n('noshow'),te=n('terminee'),rate=ns+te?Math.round(ns/(ns+te)*100):0;
+  const recu=rs.reduce((a,r)=>a+(suivi(r.id).acompteRecu||0),0),att=resas().filter(r=>r.date>=t&&['creee','demande','attente'].includes(eff(r))).reduce((a,r)=>a+(r.acompte||0),0),max=Math.max(1,...Object.keys(ST).map(n));
+  return head('Statistiques')+'<p class="muted" style="margin:0">30 derniers jours</p><div class="tiles"><div class="tile"><b>'+rs.length+'</b><span>réservations</span></div><div class="tile"><b>'+rs.filter(actif).reduce((a,r)=>a+(+r.personnes||0),0)+'</b><span>couverts</span></div><div class="tile"><b>'+rate+' %</b><span>taux de no-show</span></div><div class="tile"><b>'+eur(recu)+'</b><span>acomptes reçus</span></div></div><div class="box">'+Object.keys(ST).map(k=>'<div class="hbar '+ST[k][1]+'"><span>'+ST[k][0]+'</span><div class="bar"><i style="width:'+n(k)/max*100+'%"></i></div><b>'+n(k)+'</b></div>').join('')+'</div><div class="box money"><div><span>Acomptes encore attendus (réservations à venir)</span><b>'+eur(att)+'</b></div></div><p class="small muted" style="margin:0">Taux de no-show = no-shows ÷ (no-shows + réservations terminées).</p>'};
+
+SHEETS.recap=()=>{const c=cfg(),t=today(),all=resas(),j=all.filter(r=>r.date===t).sort(byTime),att=all.filter(r=>r.date>=t&&['creee','demande','attente'].includes(eff(r))&&r.acompte>0).sort(byTime),ns=all.filter(r=>eff(r)==='noshow'&&r.date>=addDays(t,-7)).sort(byTime);
+  const li=r=>'- '+dShort(r.date)+' '+hFr(r.heure)+' · '+r.nom+' · '+pers(r.personnes)+' · '+ST[eff(r)][0];
+  const body='Récapitulatif '+c.nom+' — '+dLong(t)+'\n\nRÉSERVATIONS DU JOUR ('+j.length+')\n'+(j.map(li).join('\n')||'Aucune')+'\n\nACOMPTES EN ATTENTE ('+att.length+')\n'+(att.map(r=>li(r)+' · '+eur(r.acompte)).join('\n')||'Aucun')+'\n\nNO-SHOWS DES 7 DERNIERS JOURS ('+ns.length+')\n'+(ns.map(li).join('\n')||'Aucun');
+  return head('E-mail récapitulatif')+'<p class="muted" style="margin:0">Réservations du jour, acomptes en attente et no-shows récents. L’e-mail s’ouvre dans Gmail, prêt à envoyer : rien ne part sans vous.</p><textarea class="msg" id="m-text">'+h(body)+'</textarea><a class="btn primary" id="m-go" target="_blank" rel="noopener">Ouvrir dans Gmail</a><button class="btn" data-act="copy-msg">Copier le texte</button>'};
+AFTER.recap=()=>{const ta=$('#m-text'),c=cfg(),up=()=>$('#m-go').href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(c.email||'')+'&su='+encodeURIComponent('Récapitulatif réservations '+c.nom)+'&body='+encodeURIComponent(ta.value);ta.addEventListener('input',up);up()};
+
+SHEETS.rgpd=()=>{const old=resas().filter(r=>r.date<addDays(today(),-365)).length;
+  let x=head('Données et RGPD')+'<div class="box"><h3>Ce qui est conservé</h3><span>Pour chaque réservation : nom, téléphone, e-mail éventuel, allergies et notes que vous saisissez, statut, historique des actions de l’équipe.</span><span>Côté paiement : uniquement l’IBAN du restaurant et le nom du titulaire, communiqués aux clients dans les messages. Aucun numéro de carte, aucun identifiant bancaire, aucun paiement ne passe par ici.</span><span>Si vous reliez le Gmail du restaurant, son mot de passe d’application est gardé sur le serveur et n’est jamais réaffiché.</span></div><div class="box"><h3>Qui y a accès</h3><span>Uniquement les personnes que le patron a ajoutées à l’équipe, avec leur e-mail et leur mot de passe. Les clients n’ont aucun accès. Les données sont enregistrées sur le serveur du service, en Europe, avec une sauvegarde quotidienne conservée 14 jours.</span></div><div class="box"><h3>Supprimer</h3><span>Une réservation : ouvrez-la, puis Autres actions › Supprimer définitivement. Faites-le quand un client le demande.</span>';
+  if(can.gerer())x+='<button class="btn" data-act="ask" data-q="Supprimer les '+old+' réservations de plus de 12 mois ?" data-ok="Oui, supprimer" data-then="purge-old" '+(old?'':'disabled')+'>Supprimer les réservations de plus de 12 mois ('+old+')</button><button class="btn danger" data-act="ask" data-q="Supprimer TOUTES les réservations et les données clients ? C’est définitif." data-ok="Oui, tout supprimer" data-then="purge-all">Supprimer toutes les réservations</button><button class="btn danger" data-act="sheet" data-name="fermer">Fermer le restaurant et effacer tous les comptes</button>';
+  return x+'</div><p class="small muted" style="margin:0">Pensez à informer vos clients, par exemple au téléphone : leur numéro sert uniquement à gérer leur réservation.</p>'};
+
+/* ---------- noms des membres ---------- */
+function nameOf(id){if(id===S.me.id)return S.me.name||'Vous';return(S.users[id]||{}).name||'Ancien membre'}
+function resolveNames(){}
+
+/* ---------- images ---------- */
+function readImg(file,max,type){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);let u=cv.toDataURL(type||'image/png');if(u.length>180000)u=cv.toDataURL('image/jpeg',.8);res(u)};im.src=fr.result};fr.readAsDataURL(file)})}
+const fileOf=id=>{const e=document.getElementById(id);return e&&e.files&&e.files[0]};
+function showErr(id,m){const e=document.getElementById(id);e.textContent=m;e.hidden=false;e.scrollIntoView({block:'center'})}
+async function copy(text,ta){try{await navigator.clipboard.writeText(text);toast('Copié')}catch(e){if(ta){ta.focus();ta.select();toast('Texte sélectionné : copiez-le')}else toast('Copie impossible ici')}}
+
+/* ---------- actions ---------- */
+const THEN={
+  annuler:id=>act(()=>wUpd('reservations',id,{statut:'annulee',journal:jr('annulee')}),'Réservation annulée').then(()=>openSheet('msg',{id,type:'annulation'})),
+  supprimer:async id=>{await act(async()=>{await wDel('reservations',id);if(L.suivi.has(id))await wDel('suivi',id);await wDel('qr',id)},'Réservation supprimée');closeSheet()},
+  'purge-old':()=>purge(addDays(today(),-365)),'purge-all':()=>purge('0'),
+  'cal-reset':async()=>{if(await act(async()=>{S.calPath=(await api('/api/cal-reset',{})).calPath},'Nouveau lien créé'))openSheet('gmail')},
+  'u-del':async id=>{if(await act(async()=>setUsers((await api('/api/users',{action:'del',id})).users),'Compte retiré'))openSheet('equipe')}};
+async function purge(before){closeSheet();await act(async()=>{const j=await api('/api/purge',{before:before==='0'?'':before});await boot(true);toast(j.n+' réservations supprimées')})}
+function setUsers(list){S.users={};list.forEach(u=>S.users[u.id]=u)}
+
+document.addEventListener('click',async ev=>{
+  if(ev.target.id==='sheet'){const n=S.sheet&&S.sheet.name;if(!['form','msg','demande','resto','paiement'].includes(n))closeSheet();return}
+  const tb=ev.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;renderChrome();renderView();window.scrollTo(0,0);return}
+  const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;const d=b.dataset,id=d.id;
+  switch(d.act){
+    case'close':closeSheet();break;
+    case'new':{if(!cfg()){toast('Configurez d’abord le restaurant');break}const c=d.k&&clients().find(x=>x.key===d.k);openSheet('form',c?{pre:{nom:c.nom,tel:c.tel,email:c.email}}:{});break}
+    case'open':openSheet('detail',{id});break;
+    case'sheet':if(d.name==='admin'){location.href='/admin';break}if(d.name==='logout'){try{await api('/api/logout',{})}catch(e){}S.auth='login';closeSheet();boot();break}openSheet(d.name,{id});break;
+    case'day':S.day=d.d==='0'?today():addDays(S.day,+d.d);renderList();break;
+    case'filter':S.filter=d.f;renderList();break;
+    case'copy':copy(d.text);break;
+    case'copy-msg':copy($('#m-text').value,$('#m-text'));break;
+    case'msg':openSheet('msg',{id,type:d.type,canal:S.sheet&&S.sheet.name==='msg'?S.sheet.arg.canal:'wa'});break;
+    case'canal':S.sheet.arg.canal=d.c;S.sheet.arg.text=null;renderSheet(true);break;
+    case'mode':{const a=S.sheet.arg;const l=val('d-lien');a.mode=d.m;renderSheet(true);if(l&&document.getElementById('d-lien'))document.getElementById('d-lien').value=l;break}
+    case'ask':openSheet('ask',{id,q:d.q,ok:d.ok,then:d.then,back:d.back});break;
+    case'then':{const a=S.sheet.arg;THEN[a.then](a.id);break}
+    case'save-resa':{const D={nom:val('f-nom').trim(),tel:val('f-tel').trim(),date:val('f-date'),heure:val('f-heure'),personnes:parseInt(val('f-pers'))||0,notes:val('f-notes').trim(),email:val('f-mail').trim(),allergies:val('f-all').trim(),occasion:val('f-occ').trim(),table:val('f-table').trim(),source:val('f-src'),interne:val('f-int').trim()};
+      if(!D.nom)return showErr('f-err','Indiquez le nom du client.');if(waNumber(D.tel).length<8)return showErr('f-err','Indiquez un numéro de téléphone complet.');if(!D.date||!D.heure)return showErr('f-err','Indiquez la date et l’heure.');if(D.personnes<1)return showErr('f-err','Indiquez le nombre de personnes.');
+      b.disabled=true;const rate=num(cfg().acompte);
+      if(!id){const nid=newId();if(await act(()=>wSet('reservations',nid,{...D,statut:'creee',acompteParPers:rate,acompte:rate*D.personnes,paiement:{mode:'',lien:'',qr:false},creePar:S.me.id||'inconnu',creeLe:Date.now(),journal:jr('creation')}),'Réservation créée'))openSheet('detail',{id:nid});else b.disabled=false}
+      else{const o=getR(id),key=o.date!==D.date||o.heure!==D.heure||o.personnes!==D.personnes;if(await act(()=>wUpd('reservations',id,{...D,acompte:(o.acompteParPers??rate)*D.personnes,journal:jr('modification',key?dShort(D.date)+' '+hFr(D.heure)+', '+pers(D.personnes):'')}),'Modifications enregistrées'))key?openSheet('msg',{id,type:'modification'}):openSheet('detail',{id});else b.disabled=false}
+      break}
+    case'save-demande':{const a=S.sheet.arg,r=getR(id),p={mode:a.mode,lien:'',qr:!!(r.paiement&&r.paiement.qr)};b.disabled=true;
+      if(a.mode==='specifique'){p.lien=val('d-lien').trim();const f=fileOf('d-qr');if(f){try{const img=await readImg(f,520);if(!await act(()=>wSet('qr',id,{img})))break;p.qr=true}catch(e){toast('Image illisible');b.disabled=false;break}}
+        if(!p.lien&&!p.qr){toast('Collez un lien ou ajoutez un QR');b.disabled=false;break}}
+      if(await act(()=>wUpd('reservations',id,{paiement:p,statut:r.statut==='creee'?'demande':r.statut,journal:jr('demande',a.mode==='fixe'?'QR ou lien fixe':'demande spécifique')})))openSheet('msg',{id,type:'acompte'});else b.disabled=false;break}
+    case'sent':{const r=getR(id),u={journal:jr('message',MSG[d.type])};if(['acompte','rappel_acompte'].includes(d.type)&&['creee','demande'].includes(r.statut))u.statut='attente';if(await act(()=>wUpd('reservations',id,u),'Noté : message envoyé'))openSheet('detail',{id});break}
+    case'save-recu':{const m=num(val('r-montant')),cf=$('#r-conf').checked,r=getR(id);if(m<=0){toast('Indiquez le montant reçu');break}b.disabled=true;
+      if(await act(()=>wPut('suivi',id,{date:r.date,acompteRecu:m,confirmee:cf,journal:{...jr('recu',eur(m)),...(cf?jr('confirmee'):{})}}),cf?'Acompte reçu, réservation confirmée':'Acompte reçu'))openSheet('detail',{id});break}
+    case'confirmer':{const r=getR(id);await act(()=>wPut('suivi',id,{date:r.date,confirmee:true,journal:jr('confirmee')}),'Réservation confirmée');break}
+    case'nonrecu':await act(()=>wPut('suivi',id,{acompteRecu:0,confirmee:false,journal:jr('nonrecu')}),'Réception annulée');break;
+    case'statut':await act(()=>wUpd('reservations',id,{statut:d.s,journal:jr(d.s==='creee'?'retablie':d.s)}),ST[d.s][0]==='Créée'?'Réservation rétablie':'Statut : '+ST[d.s][0]);break;
+    case'save-reglages':{const o=clone(cfg()||{indicatif:'32',deduit:true});Object.assign(o,{nom:val('c-nom').trim(),tel:val('c-tel').trim(),acompte:num(val('p-acompte')),annulJours:val('p-jours').trim()===''?'':num(val('p-jours'))});if(!o.nom)return showErr('c-err','Indiquez le nom du restaurant.');const ib=ibanClean(val('p-iban'));if(ib&&!ibanOk(ib))return showErr('c-err','Cet IBAN n’est pas valide. Vérifiez les chiffres.');
+      const f=fileOf('p-qr');let img='';if(f){try{img=await readImg(f,520)}catch(e){toast('Image illisible');break}}
+      if(await act(async()=>{await wSet('config','restaurant',o);await wSet('config','paiement',{iban:ib,benef:val('p-benef').trim(),wero:val('p-wero').trim(),lienFixe:val('p-lien').trim()});if(img)await wSet('config','qrfixe',{img})},'Réglages enregistrés'))closeSheet();break}
+    case'save-gmail':{const user=val('g-user').trim(),pass=val('g-pass');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user))return showErr('g-err','Indiquez l’adresse Gmail du restaurant.');if(!pass&&!mailCfg().ok)return showErr('g-err','Collez le mot de passe d’application fourni par Google.');if(pass&&!/^[a-zA-Z]{16}$/.test(pass.replace(/\s/g,'')))return showErr('g-err','Le code Google fait exactement 16 lettres (vous en avez mis '+pass.replace(/\s/g,'').length+'). Copiez-le tel quel depuis la page Google.');
+      if(await act(()=>wSet('config','mail',{user,pass}),'Gmail enregistré. Envoyez un e-mail de test.'))renderSheet(true);break}
+    case'g-off':if(await act(()=>wSet('config','mail',{off:true}),'Gmail déconnecté.'))renderSheet(true);break;
+    case'mail-test':b.disabled=true;try{await api('/api/mail-test',{});toast('E-mail de test envoyé à '+mailCfg().user)}catch(e){showErr('g-err',e.msg||'Envoi impossible.')}b.disabled=false;break;
+    case'send-mail':b.disabled=true;try{await api('/api/mail',{id,type:d.type,text:val('m-text')});toast('E-mail envoyé');openSheet('detail',{id})}catch(e){b.disabled=false;showErr('m-err',e.msg||'Envoi impossible.')}break;
+    case'demander':{const r=getR(id);if(!pay().iban){if(can.gerer()){toast('Ajoutez d’abord votre IBAN');openSheet('reglages')}else toast('Le patron doit d’abord enregistrer l’IBAN du restaurant');break}
+      if(await act(()=>wUpd('reservations',id,{paiement:{mode:'virement',lien:'',qr:false},statut:r.statut==='creee'?'demande':r.statut,journal:jr('demande','virement')})))openSheet('msg',{id,type:'acompte',canal:r.email&&mailCfg().ok?'mail':'wa'});break}
+    case'copy-qr':{const a=S.sheet.arg;try{const bl=d2b(a.qrImg);await navigator.clipboard.write([new ClipboardItem({'image/png':bl})]);toast('QR copié : collez-le dans le message (Ctrl+V)')}catch(e){toast('Copie impossible : faites un clic droit sur le QR puis « Copier l’image »')}break}
+    case'share-qr':{const a=S.sheet.arg;try{const t=val('m-text'),f=new File([d2b(a.qrImg)],'qr-virement.png',{type:'image/png'});try{navigator.clipboard.writeText(t).catch(()=>{})}catch(x){}const dt={files:[f],text:t};await navigator.share(navigator.canShare&&!navigator.canShare(dt)?{files:[f]}:dt);toast('Si le texte n’apparaît pas, collez-le : il est déjà copié')}catch(e){if(e&&e.name!=='AbortError')toast('Partage impossible sur cet appareil')}break}
+    case'install':if(installEv){installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;closeSheet()}break;
+    case'pick':S.day=d.d;S.month=d.d.slice(0,7);renderList();break;
+    case'month':{const p=pd((S.month||today().slice(0,7))+'-01');p.setMonth(p.getMonth()+(+d.d));S.month=iso(p).slice(0,7);renderList();break}
+    case'client':openSheet('client',{k:d.k});break;
+    case'auth-forgot':S.auth='forgot';renderView();break;
+    case'auth-login':S.auth='login';renderView();break;
+    case'do-forgot':{const m=val('f-mail2').trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return showErr('f2-err','Indiquez une adresse e-mail valide.');b.disabled=true;try{await api('/api/forgot',{email:m});$('#view').innerHTML='<div class="box"><h2>E-mail envoyé</h2><p style="margin:0">Si un compte existe pour <b>'+h(m)+'</b>, vous allez recevoir un lien valable une heure. Pensez à regarder dans les indésirables.</p><button class="btn" data-act="auth-login">Retour à la connexion</button></div>'}catch(e){b.disabled=false;showErr('f2-err',e.msg||'Envoi impossible.')}break}
+    case'do-reset':{b.disabled=true;try{await api('/api/reset',{tok:S.rtok,password:val('r-pw')});S.rtok=null;history.replaceState(null,'','/');await boot();toast('Mot de passe changé')}catch(e){b.disabled=false;showErr('r-err',e.msg||'Impossible.')}break}
+    case'cancel-reset':S.rtok=null;history.replaceState(null,'','/');boot();break;
+    case'delete-me':try{await api('/api/delete-me',{password:val('dm-pw')});closeSheet();boot()}catch(e){showErr('dm-err',e.msg||'Impossible.')}break;
+    case'auth-mode':S.auth=S.auth==='signup'?'login':'signup';renderView();break;
+    case'login':case'signup':{const B=d.act==='login'?{email:val('a-mail'),password:val('a-pw')}:{code:val('a-code'),restaurant:val('a-resto'),name:val('a-name'),email:val('a-mail'),password:val('a-pw')};b.disabled=true;try{await api('/api/'+d.act,B);S.tab='agenda';await boot();if(d.act==='signup'&&S.mode==='live')openSheet('reglages')}catch(e){b.disabled=false;showErr('a-err',e.msg||'Connexion au serveur impossible.')}break}
+    case'reboot':boot();break;
+    case'resend':b.disabled=true;try{await api('/api/resend',{});toast('E-mail renvoyé')}catch(e){toast(e.msg||'Envoi impossible')}b.disabled=false;break;
+    case'logout':try{await api('/api/logout',{})}catch(e){}S.auth='login';closeSheet();boot();break;
+    case'pw':try{await api('/api/password',{old:val('k-old'),next:val('k-new')});closeSheet();toast('Mot de passe changé')}catch(e){showErr('k-err',e.msg||'Impossible pour le moment.')}break;
+    case'u-add':try{setUsers((await api('/api/users',{action:'add',name:val('u-name'),email:val('u-mail'),role:val('u-role'),password:val('u-pw')})).users);toast('Compte créé');renderSheet()}catch(e){showErr('u-err',e.msg||'Impossible pour le moment.')}break;
+    case'u-reset':if(await act(async()=>setUsers((await api('/api/users',{action:'reset',id,password:val('x-pw')})).users),'Mot de passe enregistré'))openSheet('equipe');break;
+    case'fermer':try{await api('/api/close-restaurant',{password:val('z-pw')});closeSheet();boot()}catch(e){showErr('z-err',e.msg||'Impossible pour le moment.')}break;
+    case'del-qrfixe':if(await act(()=>wDel('config','qrfixe'),'QR fixe retiré'))renderSheet(true);break;
+  }});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;renderList()}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.chg==='role'){if(!await act(async()=>setUsers((await api('/api/users',{action:'role',id:t.dataset.id,role:t.value})).users),'Rôle modifié'))renderSheet(true)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)closeSheet();if(e.key==='Enter'&&/^a-/.test(e.target.id||'')){const b=$('#view .btn.primary');if(b)b.click()}});
+
+/* ---------- démarrage et temps réel ---------- */
+let es=null;
+async function boot(soft){try{const j=await api('/api/state');S.me=j.user;S.role=j.user.role;S.calPath=j.calPath||'';setUsers(j.users);for(const c of['config','reservations','suivi']){L[c].clear();Object.entries(j[c]).forEach(([k,v])=>L[c].set(k,v))}S.mode='live';S.slow=false;listen()}
+  catch(e){if(e.code==='verify'){S.mode='verify';S.vmail=e.email;S.slow=false;closeSheet()}else if(e.code==='auth'){S.mode='auth';S.slow=false;closeSheet();if(es){es.close();es=null}for(const c in L)L[c].clear()}else{S.slow=true;if(S.mode==='loading')setTimeout(()=>boot(),4000)}}
+  renderChrome();if(soft&&S.mode==='live'&&$('#list'))changed();else renderView()}
+function listen(){if(es)return;let first=true;es=new EventSource('/api/events');
+  es.onopen=()=>{if(S.slow){S.slow=false;renderChrome()}if(!first)boot(true);first=false};
+  es.onerror=()=>{if(es&&es.readyState===2){es=null;boot(true)}else if(!S.slow){S.slow=true;renderChrome()}};
+  es.onmessage=m=>{let e;try{e=JSON.parse(m.data)}catch(x){return}if(e.type==='doc'){apply(e);changed()}else if(e.type==='users'){setUsers(e.users);if(S.users[S.me.id])S.me=S.users[S.me.id];changed()}else if(e.type==='reload')boot(true)}}
+renderChrome();(async()=>{try{S.info=await api('/api/info')}catch(e){}{const gq=new URLSearchParams(location.search).get('g');if(gq){history.replaceState(null,'','/');const GM={ok:'Gmail connecté : les e-mails partiront de votre adresse, avec le QR.',refus:'Connexion Google annulée.',expire:'Le lien a expiré, recommencez.',droits:'Cochez l’autorisation « Envoyer des e-mails » sur la page Google, puis recommencez.',patron:'Seul le patron connecté peut relier le Gmail.',off:'La connexion Google n’est pas encore activée sur ce serveur.',erreur:'Google a refusé la connexion. Recommencez ou utilisez le code de 16 lettres.'};setTimeout(()=>toast(GM[gq]||GM.erreur),800)}}const rq=new URLSearchParams(location.search).get('reset');if(rq&&/^[a-f0-9]{32}$/.test(rq))S.rtok=rq;boot()})();
+</script>
+</body>
+</html>

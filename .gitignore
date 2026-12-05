@@ -1,0 +1,7 @@
+# Ne jamais envoyer de données ni de secrets sur GitHub
+data/
+*.json
+.env
+*.bat
+liste-restaurants.js
+client_secret*
